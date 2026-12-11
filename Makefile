@@ -1,9 +1,10 @@
 EE_BIN = BULLY2.ELF
 EE_OBJS = src/main.o
 
-EE_INCS += -I$(GSKIT)/ee/gs/include
-EE_INCS += -I$(GSKIT)/ee/dma/include
-EE_LDFLAGS += -L$(GSKIT)/lib
+# gsKit installs public headers in $(GSKIT)/include.
+EE_INCS += -I$(GSKIT)/include
+EE_INCS += -I$(PS2SDK)/ports/include
+EE_LDFLAGS += -L$(GSKIT)/lib -L$(PS2SDK)/ports/lib
 EE_LIBS += -lgskit -ldmakit -lpad
 
 all: $(EE_BIN)
