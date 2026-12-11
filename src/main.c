@@ -97,6 +97,9 @@ int main(void)
 
     gs->PSM = GS_PSM_CT24;
     gs->PSMZ = GS_PSMZ_16S;
+    /* This prototype draws flat sprites; disable depth testing until real 3D is added. */
+    gs->ZBuffering = GS_SETTING_OFF;
+    gs->PrimAlphaEnable = GS_SETTING_OFF;
 
     dmaKit_init(
         D_CTRL_RELE_OFF,
@@ -109,7 +112,8 @@ int main(void)
     dmaKit_chan_init(DMA_CHANNEL_GIF);
 
     gsKit_init_screen(gs);
-    gsKit_mode_switch(gs, GS_PERSISTENT);
+    /* One-shot queues avoid stale per-frame primitives in this 2D/2.5D prototype. */
+    gsKit_mode_switch(gs, GS_ONESHOT);
 
     padInit(0);
     padPortOpen(0, 0, pad_buffer);
@@ -173,6 +177,7 @@ int main(void)
         rect(gs, 309.0f, 379.0f, 22.0f, 6.0f, 7, shadow);
         rect(gs, 311.0f, 350.0f, 18.0f, 29.0f, 8, player);
 
+        /* Match gsKit's one-shot example: submit this frame, then flip. */
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
     }
