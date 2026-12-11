@@ -1,0 +1,41 @@
+name: BULLY 2 PS2 Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile PS2 ELF
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ps2dev/ps2dev:latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          echo "PS2SDK=$PS2SDK"
+          echo "GSKIT=$GSKIT"
+          make clean
+          make 2>&1 | tee build.log
+          test -s BULLY2.ELF
+          echo "Build completed: BULLY2.ELF"
+
+      - name: Upload build output and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BULLY2-PS2-build
+          path: |
+            BULLY2.ELF
+            build.log
+          if-no-files-found: warn
