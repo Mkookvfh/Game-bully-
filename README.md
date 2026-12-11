@@ -14,11 +14,12 @@ The current scene is a 2D placeholder used to verify the PS2 toolchain, graphics
 
 ## Build
 
-The GitHub Actions workflow builds the project inside the official PS2DEV container:
+The GitHub Actions workflow builds the project inside the PS2DEV container:
 
 - Workflow: **BULLY 2 PS2 Build**
 - Trigger: push to `main` or manual dispatch
 - Artifact: `BULLY2-PS2-build` containing `BULLY2.ELF` when compilation succeeds
+- Container steps use POSIX `sh`, because the PS2DEV container does not include Bash.
 
 For local builds in a configured PS2DEV environment:
 
@@ -41,4 +42,4 @@ make
 
 ## Important
 
-A successful CI build verifies compilation and ELF creation only. Actual rendering and controller behavior still need to be tested in PCSX2 or on PS2 hardware.
+A successful CI build verifies compilation and ELF creation only. Actual rendering and controller behavior still need to be tested in a PS2 emulator or on PS2 hardware.
