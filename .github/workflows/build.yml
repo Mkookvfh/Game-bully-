@@ -19,6 +19,10 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Install build tools
+        shell: sh
+        run: apk add --no-cache build-base
+
       - name: Build
         shell: sh
         run: |
