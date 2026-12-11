@@ -12,26 +12,88 @@ static float clampf(float value, float minimum, float maximum)
     return value;
 }
 
+static void rect(GSGLOBAL *gs, float x, float y, float w, float h, int z, u64 color)
+{
+    if (w < 1.0f || h < 1.0f) return;
+    gsKit_prim_sprite(gs, x, y, x + w, y + h, z, color);
+}
+
+/* Simple perspective projection for a lightweight PS2 2.5D scene.
+   Objects become smaller and move toward the horizon as their depth increases. */
+static float perspective_scale(float depth)
+{
+    if (depth < 1.0f) depth = 1.0f;
+    return 1.0f / (1.0f + depth * 0.0025f);
+}
+
+static void draw_tree(GSGLOBAL *gs, float world_x, float world_z,
+                      float player_x, float player_z, u64 trunk, u64 leaves)
+{
+    float depth = world_z - player_z;
+    float scale;
+    float x, y, size;
+
+    if (depth < 8.0f || depth > 650.0f) return;
+
+    scale = perspective_scale(depth);
+    x = 320.0f + (world_x - player_x) * scale;
+    y = 118.0f + 255.0f / (1.0f + depth * 0.006f);
+    size = 52.0f * scale;
+
+    rect(gs, x - size * 0.10f, y, size * 0.20f, size * 0.75f, 5, trunk);
+    rect(gs, x - size * 0.48f, y - size * 0.65f,
+         size * 0.96f, size * 0.78f, 6, leaves);
+}
+
+static void draw_school(GSGLOBAL *gs, float player_x, float player_z,
+                        u64 wall, u64 roof, u64 window, u64 door)
+{
+    float depth = 470.0f - player_z;
+    float scale, x, y, w, h;
+
+    if (depth < 10.0f) depth = 10.0f;
+    scale = perspective_scale(depth);
+    x = 320.0f - player_x * scale * 0.35f;
+    y = 118.0f + 255.0f / (1.0f + depth * 0.006f);
+    w = 360.0f * scale;
+    h = 150.0f * scale;
+
+    rect(gs, x - w * 0.50f, y - h, w, h, 2, wall);
+    rect(gs, x - w * 0.56f, y - h - 18.0f * scale,
+         w * 1.12f, 25.0f * scale, 3, roof);
+
+    rect(gs, x - w * 0.34f, y - h * 0.70f,
+         34.0f * scale, 28.0f * scale, 4, window);
+    rect(gs, x - w * 0.08f, y - h * 0.70f,
+         34.0f * scale, 28.0f * scale, 4, window);
+    rect(gs, x + w * 0.18f, y - h * 0.70f,
+         34.0f * scale, 28.0f * scale, 4, window);
+    rect(gs, x - 13.0f * scale, y - h * 0.42f,
+         26.0f * scale, h * 0.42f, 5, door);
+}
+
 int main(void)
 {
     GSGLOBAL *gs = gsKit_init_global();
 
-    const u64 sky       = GS_SETREG_RGBAQ(105, 165, 215, 0x80, 0);
-    const u64 grass     = GS_SETREG_RGBAQ(75, 145, 80, 0x80, 0);
-    const u64 path      = GS_SETREG_RGBAQ(190, 170, 130, 0x80, 0);
-    const u64 wall      = GS_SETREG_RGBAQ(190, 180, 155, 0x80, 0);
-    const u64 roof      = GS_SETREG_RGBAQ(105, 70, 55, 0x80, 0);
-    const u64 window    = GS_SETREG_RGBAQ(75, 125, 165, 0x80, 0);
-    const u64 door      = GS_SETREG_RGBAQ(75, 50, 35, 0x80, 0);
-    const u64 player    = GS_SETREG_RGBAQ(45, 65, 190, 0x80, 0);
-    const u64 npc       = GS_SETREG_RGBAQ(190, 150, 45, 0x80, 0);
-    const u64 tree      = GS_SETREG_RGBAQ(35, 105, 50, 0x80, 0);
-    const u64 trunk     = GS_SETREG_RGBAQ(100, 65, 35, 0x80, 0);
+    const u64 sky    = GS_SETREG_RGBAQ(105, 165, 215, 0x80, 0);
+    const u64 grass  = GS_SETREG_RGBAQ(75, 145, 80, 0x80, 0);
+    const u64 road   = GS_SETREG_RGBAQ(190, 170, 130, 0x80, 0);
+    const u64 edge   = GS_SETREG_RGBAQ(225, 215, 175, 0x80, 0);
+    const u64 wall   = GS_SETREG_RGBAQ(190, 180, 155, 0x80, 0);
+    const u64 roof   = GS_SETREG_RGBAQ(105, 70, 55, 0x80, 0);
+    const u64 window = GS_SETREG_RGBAQ(75, 125, 165, 0x80, 0);
+    const u64 door   = GS_SETREG_RGBAQ(75, 50, 35, 0x80, 0);
+    const u64 player = GS_SETREG_RGBAQ(45, 65, 190, 0x80, 0);
+    const u64 npc    = GS_SETREG_RGBAQ(190, 150, 45, 0x80, 0);
+    const u64 tree   = GS_SETREG_RGBAQ(35, 105, 50, 0x80, 0);
+    const u64 trunk  = GS_SETREG_RGBAQ(100, 65, 35, 0x80, 0);
+    const u64 shadow = GS_SETREG_RGBAQ(45, 75, 45, 0x80, 0);
 
-    float player_x = 310.0f;
-    float player_y = 350.0f;
-    const float player_size = 18.0f;
-    const float player_speed = 2.5f;
+    float player_x = 0.0f;
+    float player_z = 0.0f;
+    const float move_speed = 2.2f;
+    int i;
 
     gs->PSM = GS_PSM_CT24;
     gs->PSMZ = GS_PSMZ_16S;
@@ -58,51 +120,58 @@ int main(void)
         {
             padRead(0, 0, &pad_status);
 
-            if (!(pad_status.btns & PAD_LEFT))  player_x -= player_speed;
-            if (!(pad_status.btns & PAD_RIGHT)) player_x += player_speed;
-            if (!(pad_status.btns & PAD_UP))    player_y -= player_speed;
-            if (!(pad_status.btns & PAD_DOWN))  player_y += player_speed;
+            if (!(pad_status.btns & PAD_LEFT))  player_x -= move_speed;
+            if (!(pad_status.btns & PAD_RIGHT)) player_x += move_speed;
+            if (!(pad_status.btns & PAD_UP))    player_z += move_speed;
+            if (!(pad_status.btns & PAD_DOWN))  player_z -= move_speed;
         }
 
-        player_x = clampf(player_x, 12.0f, 610.0f - player_size);
-        player_y = clampf(player_y, 12.0f, 430.0f - player_size);
+        player_x = clampf(player_x, -180.0f, 180.0f);
+        player_z = clampf(player_z, -80.0f, 260.0f);
 
         gsKit_clear(gs, sky);
 
-        /* School grounds and courtyard */
-        gsKit_prim_sprite(gs, 0.0f, 0.0f, 640.0f, 448.0f, 1, grass);
-        gsKit_prim_sprite(gs, 265.0f, 175.0f, 375.0f, 448.0f, 2, path);
+        /* Ground and a road built from horizontal perspective strips. */
+        rect(gs, 0.0f, 118.0f, 640.0f, 330.0f, 1, grass);
+        for (i = 0; i < 16; ++i)
+        {
+            float t = (float)i / 15.0f;
+            float y = 142.0f + t * 306.0f;
+            float width = 24.0f + t * 230.0f;
+            float center = 320.0f - player_x * (0.12f + t * 0.10f);
+            float strip_h = 20.0f + t * 8.0f;
 
-        /* Main school building */
-        gsKit_prim_sprite(gs, 155.0f, 65.0f, 485.0f, 205.0f, 3, wall);
-        gsKit_prim_sprite(gs, 135.0f, 45.0f, 505.0f, 85.0f, 4, roof);
-        gsKit_prim_sprite(gs, 300.0f, 145.0f, 340.0f, 205.0f, 5, door);
+            rect(gs, center - width * 0.50f - 3.0f, y,
+                 width + 6.0f, strip_h, 2, edge);
+            rect(gs, center - width * 0.50f, y,
+                 width, strip_h, 3, road);
+        }
 
-        /* Windows */
-        gsKit_prim_sprite(gs, 185.0f, 105.0f, 235.0f, 145.0f, 5, window);
-        gsKit_prim_sprite(gs, 265.0f, 105.0f, 295.0f, 145.0f, 5, window);
-        gsKit_prim_sprite(gs, 345.0f, 105.0f, 375.0f, 145.0f, 5, window);
-        gsKit_prim_sprite(gs, 405.0f, 105.0f, 455.0f, 145.0f, 5, window);
+        /* School and campus scenery at different depths. */
+        draw_school(gs, player_x, player_z, wall, roof, window, door);
+        draw_tree(gs, -155.0f, 180.0f, player_x, player_z, trunk, tree);
+        draw_tree(gs, 155.0f, 180.0f, player_x, player_z, trunk, tree);
+        draw_tree(gs, -220.0f, 300.0f, player_x, player_z, trunk, tree);
+        draw_tree(gs, 220.0f, 300.0f, player_x, player_z, trunk, tree);
+        draw_tree(gs, -115.0f, 390.0f, player_x, player_z, trunk, tree);
+        draw_tree(gs, 115.0f, 390.0f, player_x, player_z, trunk, tree);
 
-        /* Trees */
-        gsKit_prim_sprite(gs, 70.0f, 175.0f, 88.0f, 235.0f, 5, trunk);
-        gsKit_prim_sprite(gs, 48.0f, 145.0f, 110.0f, 205.0f, 6, tree);
-        gsKit_prim_sprite(gs, 540.0f, 175.0f, 558.0f, 235.0f, 5, trunk);
-        gsKit_prim_sprite(gs, 518.0f, 145.0f, 580.0f, 205.0f, 6, tree);
+        /* A student marker in the courtyard. */
+        {
+            float depth = 300.0f - player_z;
+            if (depth > 8.0f)
+            {
+                float scale = perspective_scale(depth);
+                float x = 320.0f + (75.0f - player_x) * scale;
+                float y = 118.0f + 255.0f / (1.0f + depth * 0.006f);
+                float size = 22.0f * scale;
+                rect(gs, x - size * 0.5f, y - size, size, size, 7, npc);
+            }
+        }
 
-        /* A stationary student placeholder */
-        gsKit_prim_sprite(gs, 420.0f, 300.0f, 436.0f, 326.0f, 7, npc);
-
-        /* Player placeholder */
-        gsKit_prim_sprite(
-            gs,
-            player_x,
-            player_y,
-            player_x + player_size,
-            player_y + player_size,
-            8,
-            player
-        );
+        /* Player stays near the lower screen while the world follows. */
+        rect(gs, 309.0f, 379.0f, 22.0f, 6.0f, 7, shadow);
+        rect(gs, 311.0f, 350.0f, 18.0f, 29.0f, 8, player);
 
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
