@@ -1,0 +1,11 @@
+#!/bin/sh
+# Replacement for the bin2s tool that newer PS2SDK releases no longer ship.
+# Usage: bin2s <input> <output.s> <label>
+set -e
+[ -r "$1" ] || { echo "bin2s: cannot read $1" >&2; exit 1; }
+size=$(wc -c < "$1" | tr -d ' ')
+{
+  printf '.data\n.balign 16\n.global %s\n%s:\n' "$3" "$3"
+  od -An -v -tu1 "$1" | awk '{ s = ".byte " $1; for (i = 2; i <= NF; i++) s = s "," $i; print s }'
+  printf '.balign 4\n.global size_%s\nsize_%s:\n.word %s\n' "$3" "$3" "$size"
+} > "$2"

@@ -1,49 +1,35 @@
-name: BULLY 2 PS2 Build
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: build
+on: [push, pull_request]
 jobs:
   build:
-    name: Compile PS2 ELF
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/ps2dev/ps2dev:latest
-
+    # 26.04 has no libstdc++5, which vcl needs
+    runs-on: ubuntu-24.04
+    env:
+      PS2DEV: ${{ github.workspace }}/../ps2dev
+      PS2SDK: ${{ github.workspace }}/../ps2dev/ps2sdk
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Install build tools
-        shell: sh
-        run: apk add --no-cache build-base
-
-      - name: Build
-        shell: sh
+      - uses: actions/checkout@v4
+      - name: Install 32-bit libraries (needed by vcl) and toolchain libraries
         run: |
-          echo "PS2SDK=$PS2SDK"
-          echo "GSKIT=$GSKIT"
-          make clean
-          if make > build.log 2>&1; then
-            cat build.log
-          else
-            cat build.log
-            exit 1
-          fi
-          test -s BULLY2.ELF
-          echo "Build completed: BULLY2.ELF"
-
-      - name: Upload build output and log
-        if: always()
-        uses: actions/upload-artifact@v4
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y libc6:i386 libstdc++5:i386 libgmp10 libmpfr6 libmpc3
+      - name: Install PS2DEV v2.0.0
+        run: |
+          curl -sSfL https://github.com/ps2dev/ps2dev/releases/download/v2.0.0/ps2dev-ubuntu-latest.tar.gz | tar xz -C ..
+          for d in bin ee/bin dvp/bin ps2sdk/bin; do echo "$PS2DEV/$d" >> "$GITHUB_PATH"; done
+      - name: Fetch Tyra and vclpp
+        run: |
+          ./tools/setup-tyra.sh
+          echo "$PWD/vclpp" >> "$GITHUB_PATH"
+      - name: Test simulation
+        run: make test
+      - name: Build engine
+        run: make engine -j"$(nproc)"
+      - name: Build game
+        run: make
+      - uses: actions/upload-artifact@v4
         with:
-          name: BULLY2-PS2-build
-          path: |
-            BULLY2.ELF
-            build.log
-          if-no-files-found: warn
+          name: lost-legacy
+          path: bin/
+          if-no-files-found: error
