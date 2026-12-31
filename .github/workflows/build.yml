@@ -7,6 +7,7 @@ jobs:
     env:
       PS2DEV: ${{ github.workspace }}/../ps2dev
       PS2SDK: ${{ github.workspace }}/../ps2dev/ps2sdk
+      GSKIT: ${{ github.workspace }}/../ps2dev/gsKit
     steps:
       - uses: actions/checkout@v4
       - name: Install 32-bit libraries (needed by vcl) and toolchain libraries
@@ -18,6 +19,8 @@ jobs:
         run: |
           curl -sSfL https://github.com/ps2dev/ps2dev/releases/download/v2.0.0/ps2dev-ubuntu-latest.tar.gz | tar xz -C ..
           for d in bin ee/bin dvp/bin ps2sdk/bin; do echo "$PS2DEV/$d" >> "$GITHUB_PATH"; done
+      - name: Build original gsKit prototype
+        run: make -C legacy
       - name: Fetch Tyra and vclpp
         run: |
           ./tools/setup-tyra.sh
@@ -31,5 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: lost-legacy
-          path: bin/
+          path: |
+            bin/
+            legacy/BULLY2.ELF
           if-no-files-found: error
